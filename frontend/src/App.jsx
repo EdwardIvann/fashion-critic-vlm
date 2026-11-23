@@ -315,6 +315,7 @@ export default function App() {
                   </div>
                 )}
               </div>
+              {v.criterios && <Rubrica criterios={v.criterios} analise={v.analise} />}
             </article>
           )}
 
@@ -365,6 +366,36 @@ export default function App() {
           )}
         </section>
       </div>
+    </div>
+  );
+}
+
+const CRITERIOS = [
+  ["harmonia_cores", "Harmonia de cores"],
+  ["padroes", "Combinação de padrões"],
+  ["coerencia_estilo", "Coerência de estilo"],
+  ["acabamento", "Acabamento"],
+];
+
+function Rubrica({ criterios, analise }) {
+  return (
+    <div className="rubrica">
+      <span className="rubrica-titulo">Como a nota foi calculada</span>
+      <ul>
+        {CRITERIOS.map(([chave, nome]) => (
+          <li key={chave}>
+            <div className="rubrica-linha">
+              <span>{nome}</span>
+              <strong>{criterios[chave]}</strong>
+            </div>
+            <div className="barra">
+              <span style={{ width: `${criterios[chave] * 10}%` }} />
+            </div>
+          </li>
+        ))}
+      </ul>
+      {analise && <p className="rubrica-analise">{analise}</p>}
+      <small>Nota final = média dos 4 critérios. O modo muda só o tom do texto, não a nota.</small>
     </div>
   );
 }

@@ -201,6 +201,15 @@ h1 {
 .mini span { font-size: .75rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--roxo); }
 .mini p { margin: 4px 0 0; color: var(--texto-2); }
 
+/* ---------- rubrica da nota ---------- */
+.rubrica { border-radius: var(--raio-sm); box-shadow: var(--baixo-sm); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.rubrica-titulo { font-size: .75rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--roxo); }
+.rubrica ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px 22px; grid-template-columns: 1fr; }
+@media (min-width: 640px) { .rubrica ul { grid-template-columns: 1fr 1fr; } }
+.rubrica-linha { display: flex; justify-content: space-between; align-items: baseline; font-size: .92rem; color: var(--texto-2); }
+.rubrica-linha strong { color: var(--roxo-escuro); font-size: 1rem; }
+.rubrica-analise { margin: 0; color: var(--texto-2); font-size: .95rem; font-style: italic; }
+
 /* ---------- detecção ---------- */
 .deteccao h3 { font-size: 1.05rem; }
 .pecas { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }

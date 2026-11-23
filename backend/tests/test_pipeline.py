@@ -62,9 +62,30 @@ def test_termo_proibido_duas_vezes_vira_mensagem_segura():
     assert any("proibidos" in a for a in resp.avisos)
 
 
-def test_nota_fora_da_faixa_e_corrigida():
-    resp, _ = rodar([det(), dict(_MOCKS["veredito_acido"], nota=42)])
-    assert resp.veredito.nota == 10
+def test_nota_vem_da_media_da_rubrica_e_ignora_nota_do_modelo():
+    criterios = {"harmonia_cores": 8, "padroes": 7, "coerencia_estilo": 9, "acabamento": 6}
+    resp, _ = rodar([det(), dict(_MOCKS["veredito_acido"], criterios=criterios, nota=1)])
+    assert resp.veredito.nota == 8  # média 7,5 -> 8
+    assert resp.veredito.criterios.coerencia_estilo == 9
+
+
+def test_criterios_fora_da_faixa_sao_corrigidos():
+    criterios = {"harmonia_cores": 42, "padroes": -3, "coerencia_estilo": 10, "acabamento": 10}
+    resp, _ = rodar([det(), dict(_MOCKS["veredito_acido"], criterios=criterios)])
+    assert resp.veredito.criterios.harmonia_cores == 10 and resp.veredito.criterios.padroes == 0
+    assert resp.veredito.nota == 8  # (10 + 0 + 10 + 10) / 4 = 7,5 -> 8
+
+
+def test_mesma_rubrica_da_mesma_nota_nos_dois_modos():
+    criterios = {"harmonia_cores": 3, "padroes": 2, "coerencia_estilo": 4, "acabamento": 5}
+    acido, _ = rodar([det(), dict(_MOCKS["veredito_acido"], criterios=criterios)])
+    gentil, _ = rodar([det(), dict(_MOCKS["veredito_gentil"], criterios=criterios)], modo=Modo.gentil)
+    assert acido.veredito.nota == gentil.veredito.nota == 4  # 3,5 -> 4
+
+
+def test_palavrao_na_analise_tambem_e_censurado():
+    resp, _ = rodar([det(), dict(_MOCKS["veredito_acido"], analise="Cores ok, mas que porra de bermuda.")])
+    assert "p***a" in resp.veredito.analise
 
 
 def test_deteccao_fora_do_contrato_tenta_de_novo():

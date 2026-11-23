@@ -1,7 +1,7 @@
 """Contratos de dados: o que o VLM deve devolver e o que a API responde."""
 from enum import Enum
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 class Modo(str, Enum):
@@ -48,9 +48,32 @@ class Deteccao(BaseModel):
 
 
 # ---------- Etapa 2: veredito (saída do LLM) ----------
+def _clamp_0_10(v) -> int:
+    return max(0, min(10, int(float(v) + 0.5)))
+
+
+class Criterios(BaseModel):
+    """Rubrica fixa: a nota final é a média destes critérios (calculada aqui, não pelo modelo)."""
+    harmonia_cores: int
+    padroes: int
+    coerencia_estilo: int
+    acabamento: int
+
+    @field_validator("*", mode="before")
+    @classmethod
+    def _clamp(cls, v) -> int:
+        return _clamp_0_10(v)
+
+    def media(self) -> int:
+        valores = [self.harmonia_cores, self.padroes, self.coerencia_estilo, self.acabamento]
+        return _clamp_0_10(sum(valores) / len(valores))
+
+
 class Veredito(BaseModel):
+    analise: str = Field(default="", max_length=600)  # justificativa neutra dos critérios
+    criterios: Criterios | None = None
+    nota: int = 5
     titulo: str = Field(min_length=1, max_length=80)
-    nota: int
     roast: str = Field(min_length=1, max_length=700)
     ponto_forte: str = Field(default="", max_length=200)
     dica: str = Field(default="", max_length=200)
@@ -59,7 +82,14 @@ class Veredito(BaseModel):
     @field_validator("nota", mode="before")
     @classmethod
     def _clamp_nota(cls, v) -> int:
-        return max(0, min(10, int(round(float(v)))))
+        return _clamp_0_10(v)
+
+    @model_validator(mode="after")
+    def _nota_pela_rubrica(self):
+        # A nota não depende do tom (ácido/gentil): vem só da rubrica
+        if self.criterios is not None:
+            self.nota = self.criterios.media()
+        return self
 
 
 # ---------- Resposta da API ----------

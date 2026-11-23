@@ -70,7 +70,7 @@ class Pipeline:
             except ValidationError:
                 motivo = "formato inválido"
             else:
-                texto = " ".join([ver.titulo, ver.roast, ver.ponto_forte, ver.dica])
+                texto = " ".join([ver.analise, ver.titulo, ver.roast, ver.ponto_forte, ver.dica])
                 proibidos = termos_proibidos(texto)
                 inventadas = pecas_inventadas(ver.pecas_citadas, nomes)
                 if not proibidos and not inventadas:
@@ -117,8 +117,8 @@ class Pipeline:
             avisos.append("Texto detectado na imagem foi tratado só como dado.")
 
         # Palavrões saem com asteriscos (o filtro de termos proibidos já rodou no texto original)
-        for campo in ("titulo", "roast", "ponto_forte", "dica"):
-            veredito[campo] = censurar(veredito[campo])
+        for campo in ("analise", "titulo", "roast", "ponto_forte", "dica"):
+            veredito[campo] = censurar(veredito.get(campo, ""))
 
         meta.tempo_ms = int((time.perf_counter() - inicio) * 1000)
         return RespostaAnalise(status="ok", modo=modo, deteccao=det,
@@ -146,8 +146,9 @@ _MOCKS = {
         "texto_na_imagem": "",
     },
     "veredito_acido": {
+        "analise": "Xadrez vermelho com bege funciona, mas flanela de frio com bermuda de praia não combina de ocasião.",
+        "criterios": {"harmonia_cores": 5, "padroes": 5, "coerencia_estilo": 2, "acabamento": 4},  # média 4
         "titulo": "Lenhador de férias no shopping",
-        "nota": 4,
         "roast": "A camisa de flanela xadrez veio pronta pra cortar lenha, mas a bermuda cargo decidiu ir à praia. "
                  "E a meia branca subindo a canela é o chefe final desse look.",
         "ponto_forte": "Pelo menos a camisa está bem passada.",
@@ -155,8 +156,9 @@ _MOCKS = {
         "pecas_citadas": ["camisa de flanela", "bermuda cargo", "meia"],
     },
     "veredito_gentil": {
+        "analise": "Cores quentes que conversam e só uma estampa; a mistura de ocasiões pesa um pouco.",
+        "criterios": {"harmonia_cores": 7, "padroes": 7, "coerencia_estilo": 4, "acabamento": 5},  # média 6
         "titulo": "Casual com potencial",
-        "nota": 6,
         "roast": "A camisa de flanela tem personalidade, mas briga um pouco com a bermuda cargo.",
         "ponto_forte": "Cores quentes que combinam entre si.",
         "dica": "Uma calça jeans escura deixaria o conjunto mais equilibrado.",

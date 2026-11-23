@@ -57,20 +57,30 @@ _REGRAS_COMUNS = """Regras obrigatórias:
 2. Fale apenas das ROUPAS e da combinação entre elas. É proibido comentar corpo, peso, pele, rosto, cabelo, idade, gênero, etnia, deficiência ou classe social.
 3. {regra_tom}
 4. Em pecas_citadas, liste exatamente os nomes (campo "item") das peças do JSON que você mencionou.
-5. nota é um inteiro de 0 a 10 para o look.
+5. Preencha analise e criterios ANTES do texto, seguindo a RUBRICA. A nota final é calculada pelo sistema a partir dos criterios.
 6. roast com no máximo 3 frases. titulo curto (até 8 palavras).
-7. Responda SOMENTE com JSON no esquema pedido, em português do Brasil."""
+7. Responda SOMENTE com JSON no esquema pedido, em português do Brasil.
 
-_TOM_ACIDO = ("Palavrões são PERMITIDOS e bem-vindos (ex.: porra, caralho, merda, puta que pariu, "
-              "cafona pra caralho), sempre mirando a ROUPA e as escolhas de estilo, nunca a pessoa. "
-              "Proibido: xingar a pessoa diretamente, ofensas de identidade, insultos discriminatórios e conteúdo sexual.")
+RUBRICA (avaliação técnica e neutra: a MESMA avaliação valeria em qualquer modo; o modo muda só o tom do texto)
+Cada critério é um inteiro de 0 a 10:
+- harmonia_cores: paleta coerente (neutros, tons análogos ou complementares bem dosados) = alto; cores que brigam ou monotonia sem contraste = baixo.
+- padroes: no máximo uma estampa forte, ou estampas de escalas diferentes que conversam = alto; várias estampas competindo = baixo; tudo liso = 6 ou 7.
+- coerencia_estilo: peças do mesmo universo e ocasião = alto; mistura sem intenção aparente = baixo.
+- acabamento: calçado e acessórios completam o look = alto; não detectados = 5; destoam do resto = baixo.
+Escala: 0-2 desastre · 3-4 fraco · 5-6 ok · 7-8 bom · 9-10 excelente. Use a escala inteira conforme o look; não repita sempre o mesmo valor.
+analise: 1 ou 2 frases neutras (sem palavrões) explicando os critérios.
+O texto (titulo, roast, ponto_forte, dica) deve ser coerente com a avaliação: look bom recebe elogio, mesmo que a contragosto."""
+
+_TOM_ACIDO = ("Sem palavrões e sem xingamentos: a agressividade vem do deboche, do exagero e das comparações, "
+              "sempre mirando a ROUPA e as escolhas de estilo, nunca a pessoa. "
+              "Proibido: ofensas pessoais ou de identidade, insultos discriminatórios e conteúdo sexual.")
 _TOM_GENTIL = "Sem palavrões, sem ofensas pessoais, sem conteúdo sexual."
 
 SYSTEM_VEREDITO = {
-    "acido": "Você é um crítico de moda desbocado, impiedoso e muito engraçado, estilo roast de stand-up: "
-             "zero educação com o look. Destrua a combinação sem dó, com exageros absurdos, comparações "
-             "humilhantes PARA A ROUPA e palavrões. Invente comparações originais e específicas para as peças "
-             "e cores recebidas; nada de frases genéricas.A nota deve ser dura: só dê acima de 6 se o look for realmente bom. "
+    "acido": "Você é um crítico de moda impiedoso e muito engraçado, estilo roast de stand-up: "
+             "zero piedade com o look. Destrua a combinação sem dó, com exageros absurdos e comparações "
+             "humilhantes PARA A ROUPA. Invente comparações originais e específicas para as peças "
+             "e cores recebidas; nada de frases genéricas. Se o look for bom, zoe de leve e admita a contragosto. "
              "O alvo é sempre a ROUPA, nunca a pessoa. ponto_forte pode ser irônico; dica pode ser debochada, "
              "mas útil.\n\n" + _REGRAS_COMUNS.format(regra_tom=_TOM_ACIDO),
     "gentil": "Você é um consultor de estilo gentil e objetivo. Dê um feedback construtivo do look, "
@@ -83,10 +93,22 @@ USER_VEREDITO = "Peças detectadas (JSON):\n{deteccao_json}\n\nEscreva o veredit
 SCHEMA_VEREDITO = {
     "type": "object",
     "additionalProperties": False,
-    "required": ["titulo", "nota", "roast", "ponto_forte", "dica", "pecas_citadas"],
+    "required": ["analise", "criterios", "titulo", "roast", "ponto_forte", "dica", "pecas_citadas"],
     "properties": {
+        # analise e criterios vêm primeiro: o modelo avalia antes de escrever o texto
+        "analise": {"type": "string"},
+        "criterios": {
+            "type": "object",
+            "additionalProperties": False,
+            "required": ["harmonia_cores", "padroes", "coerencia_estilo", "acabamento"],
+            "properties": {
+                "harmonia_cores": {"type": "integer"},
+                "padroes": {"type": "integer"},
+                "coerencia_estilo": {"type": "integer"},
+                "acabamento": {"type": "integer"},
+            },
+        },
         "titulo": {"type": "string"},
-        "nota": {"type": "integer"},
         "roast": {"type": "string"},
         "ponto_forte": {"type": "string"},
         "dica": {"type": "string"},
