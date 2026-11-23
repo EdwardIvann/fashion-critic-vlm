@@ -36,7 +36,7 @@ class Settings:
     json_mode: str = field(default_factory=lambda: os.getenv("JSON_MODE", "schema"))
     timeout_s: float = field(default_factory=lambda: _float("VLM_TIMEOUT_S", 60))
     espera_max_s: float = field(default_factory=lambda: _float("VLM_ESPERA_MAX_S", 8))
-    max_tentativas: int = field(default_factory=lambda: _int("VLM_MAX_TENTATIVAS", 3))
+    max_tentativas: int = field(default_factory=lambda: _int("VLM_MAX_TENTATIVAS", 2))
     app_url: str = field(default_factory=lambda: os.getenv("APP_URL", "http://localhost:8000"))
 
     # Modo mock: respostas fixas, não gasta cota (dev do front e testes)
