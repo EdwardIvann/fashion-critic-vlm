@@ -3,8 +3,8 @@ import io
 import pytest
 from PIL import Image
 
-from fashion_critic.guardrails import (ImagemInvalida, extrair_json, pecas_inventadas, preparar_imagem,
-                              termos_proibidos)
+from fashion_critic.guardrails import (ImagemInvalida, censurar, extrair_json, pecas_inventadas,
+                                       preparar_imagem, termos_proibidos)
 from fashion_critic.rate_limit import LimitadorIP, LimiteExcedido, OrcamentoGlobal
 
 from .conftest import gerar_imagem
@@ -47,6 +47,15 @@ def test_extrair_json_com_cerca_e_lixo():
     assert extrair_json('Claro! Aqui está: {"a": 2} espero ter ajudado') == {"a": 2}
     with pytest.raises(ValueError):
         extrair_json("sem json aqui")
+
+
+def test_censura_palavroes_com_asteriscos():
+    assert censurar("Que porra é essa, caralho!") == "Que p***a é essa, c*****o!"
+    assert censurar("Puta que pariu, que MERDA de calça") == "P**a que pariu, que M***A de calça"
+    assert censurar("Fodase esse cinto, vai tomar no cu") == "F****e esse cinto, vai tomar no c*"
+    # não mexe em palavras normais que contêm os mesmos pedaços
+    assert censurar("A cueca e a computação curta") == "A cueca e a computação curta"
+    assert censurar("Camisa de flanela marrom") == "Camisa de flanela marrom"
 
 
 def test_termos_proibidos():

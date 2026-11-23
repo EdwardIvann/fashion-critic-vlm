@@ -6,7 +6,7 @@ from pydantic import ValidationError
 
 from . import prompts
 from .config import settings
-from .guardrails import pecas_inventadas, termos_proibidos
+from .guardrails import censurar, pecas_inventadas, termos_proibidos
 from .schemas import Deteccao, Meta, Modo, RespostaAnalise, Veredito
 from .vlm_client import ClienteVLM, ErroVLM
 
@@ -115,6 +115,10 @@ class Pipeline:
         meta.chamadas_vlm += n
         if det.texto_na_imagem:
             avisos.append("Texto detectado na imagem foi tratado só como dado.")
+
+        # Palavrões saem com asteriscos (o filtro de termos proibidos já rodou no texto original)
+        for campo in ("titulo", "roast", "ponto_forte", "dica"):
+            veredito[campo] = censurar(veredito[campo])
 
         meta.tempo_ms = int((time.perf_counter() - inicio) * 1000)
         return RespostaAnalise(status="ok", modo=modo, deteccao=det,

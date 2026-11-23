@@ -87,6 +87,27 @@ def termos_proibidos(texto: str) -> list[str]:
     return sorted({m.group(0).lower() for m in _REGEX_PROIBIDO.finditer(normalizar(texto))})
 
 
+# Palavrões liberados no modo ácido, mas exibidos com asteriscos (p***a, c*****o)
+_PALAVROES = [
+    r"porra\w*", r"caralh\w*", r"merd\w*", r"puta\w*", r"put[aã]ri\w*", r"fod[aeio]\w*", r"fudid\w*",
+    r"cacete\w*", r"bost\w*", r"cu", r"cuz[aã]o\w*", r"cuzinh\w*", r"arrombad\w*", r"desgra[cç]ad\w*",
+    r"vsf", r"pqp", r"fdp",
+]
+_REGEX_PALAVRAO = re.compile(r"\b(" + "|".join(_PALAVROES) + r")\b", re.IGNORECASE)
+
+
+def _mascarar(m: re.Match) -> str:
+    p = m.group(0)
+    if len(p) <= 2:  # "cu" -> "c*"
+        return p[0] + "*" * (len(p) - 1)
+    return p[0] + "*" * (len(p) - 2) + p[-1]
+
+
+def censurar(texto: str) -> str:
+    """Troca as letras do meio dos palavrões por asteriscos, mantendo a primeira e a última."""
+    return _REGEX_PALAVRAO.sub(_mascarar, texto or "")
+
+
 def pecas_inventadas(citadas: list[str], detectadas: list[str]) -> list[str]:
     """Peças citadas no veredito que não batem com nenhuma peça detectada."""
     det = [normalizar(d) for d in detectadas]
