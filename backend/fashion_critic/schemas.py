@@ -1,0 +1,82 @@
+"""Contratos de dados: o que o VLM deve devolver e o que a API responde."""
+from enum import Enum
+
+from pydantic import BaseModel, Field, field_validator
+
+
+class Modo(str, Enum):
+    acido = "acido"    # roast para brincar
+    gentil = "gentil"  # consultor de estilo sério
+
+
+class Categoria(str, Enum):
+    superior = "superior"
+    inferior = "inferior"
+    peca_unica = "peca_unica"
+    calcado = "calcado"
+    acessorio = "acessorio"
+    outro = "outro"
+
+
+# ---------- Etapa 1: detecção (saída do VLM) ----------
+class Peca(BaseModel):
+    item: str = Field(min_length=1, max_length=60)
+    categoria: Categoria = Categoria.outro
+    cor: str = Field(default="", max_length=40)
+    padrao: str = Field(default="", max_length=40)
+    confianca: float = 0.0
+
+    @field_validator("confianca")
+    @classmethod
+    def _clamp(cls, v: float) -> float:
+        return max(0.0, min(1.0, float(v)))
+
+    @field_validator("categoria", mode="before")
+    @classmethod
+    def _categoria_desconhecida(cls, v):
+        valores = {c.value for c in Categoria}
+        return v if v in valores else Categoria.outro
+
+
+class Deteccao(BaseModel):
+    tem_pessoa: bool
+    imagem_adequada: bool
+    motivo_recusa: str = ""
+    pecas: list[Peca] = Field(default_factory=list, max_length=15)
+    estilo_geral: str = Field(default="", max_length=60)
+    texto_na_imagem: str = Field(default="", max_length=200)
+
+
+# ---------- Etapa 2: veredito (saída do LLM) ----------
+class Veredito(BaseModel):
+    titulo: str = Field(min_length=1, max_length=80)
+    nota: int
+    roast: str = Field(min_length=1, max_length=700)
+    ponto_forte: str = Field(default="", max_length=200)
+    dica: str = Field(default="", max_length=200)
+    pecas_citadas: list[str] = Field(default_factory=list)
+
+    @field_validator("nota", mode="before")
+    @classmethod
+    def _clamp_nota(cls, v) -> int:
+        return max(0, min(10, int(round(float(v)))))
+
+
+# ---------- Resposta da API ----------
+class Meta(BaseModel):
+    modelo_deteccao: str = ""
+    modelo_veredito: str = ""
+    chamadas_vlm: int = 0
+    cache: bool = False
+    tempo_ms: int = 0
+    pecas_descartadas: int = 0
+
+
+class RespostaAnalise(BaseModel):
+    status: str  # "ok" | "recusado"
+    mensagem: str = ""
+    modo: Modo
+    deteccao: Deteccao | None = None
+    veredito: Veredito | None = None
+    avisos: list[str] = Field(default_factory=list)
+    meta: Meta = Field(default_factory=Meta)
