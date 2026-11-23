@@ -37,6 +37,10 @@ class Settings:
     timeout_s: float = field(default_factory=lambda: _float("VLM_TIMEOUT_S", 60))
     espera_max_s: float = field(default_factory=lambda: _float("VLM_ESPERA_MAX_S", 8))
     max_tentativas: int = field(default_factory=lambda: _int("VLM_MAX_TENTATIVAS", 2))
+    max_tokens: int = field(default_factory=lambda: _int("VLM_MAX_TOKENS", 900))
+    # Raciocínio de modelos "thinking": off = desliga (rápido e não estoura max_tokens);
+    # low/medium/high = esforço; vazio = não envia o parâmetro
+    raciocinio: str = field(default_factory=lambda: os.getenv("VLM_RACIOCINIO", "off").strip().lower())
     app_url: str = field(default_factory=lambda: os.getenv("APP_URL", "http://localhost:8000"))
 
     # Modo mock: respostas fixas, não gasta cota (dev do front e testes)

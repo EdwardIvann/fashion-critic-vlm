@@ -46,8 +46,13 @@ class ClienteVLM:
             "model": modelo,
             "messages": mensagens,
             "temperature": temperatura,
-            "max_tokens": 900,
+            "max_tokens": settings.max_tokens,
         }
+        # Modelos que "raciocinam" podem gastar todo o max_tokens pensando e devolver content vazio
+        if settings.raciocinio == "off":
+            corpo["reasoning"] = {"enabled": False}
+        elif settings.raciocinio:
+            corpo["reasoning"] = {"effort": settings.raciocinio}
         fallbacks = [m for m in settings.modelos_fallback if m != modelo]
         if fallbacks:
             corpo["models"] = [modelo, *fallbacks]
@@ -91,10 +96,15 @@ class ClienteVLM:
                         await asyncio.sleep(1.5 * tentativa)
                         continue
                     try:
-                        conteudo = dados["choices"][0]["message"]["content"] or ""
+                        escolha = dados["choices"][0]
+                        conteudo = escolha["message"]["content"] or ""
                         return extrair_json(conteudo), dados.get("model", modelo)
                     except (KeyError, IndexError, ValueError, json.JSONDecodeError):
-                        ultimo_erro = "modelo não devolveu JSON válido"
+                        if dados.get("choices") and dados["choices"][0].get("finish_reason") == "length":
+                            ultimo_erro = "resposta cortada por max_tokens (aumente VLM_MAX_TOKENS ou use VLM_RACIOCINIO=off)"
+                        else:
+                            ultimo_erro = "modelo não devolveu JSON válido"
+                        log.warning("Resposta sem JSON (tentativa %s): %s", tentativa, ultimo_erro)
                         continue
 
                 texto = r.text[:300]

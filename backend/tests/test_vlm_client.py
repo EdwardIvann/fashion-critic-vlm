@@ -72,6 +72,25 @@ def test_orcamento_esgotado_bloqueia_antes_de_chamar():
     assert recebidos == []
 
 
+@pytest.mark.parametrize("valor, esperado", [
+    ("off", {"enabled": False}),
+    ("low", {"effort": "low"}),
+    ("", None),
+])
+def test_parametro_de_raciocinio(monkeypatch, valor, esperado):
+    monkeypatch.setattr(settings, "raciocinio", valor)
+    c, recebidos = cliente_com([resposta_ok({"a": 1})])
+    chamar(c)
+    assert recebidos[0].get("reasoning") == esperado
+
+
+def test_resposta_cortada_por_max_tokens_explica_o_erro():
+    cortada = httpx.Response(200, json={"choices": [{"finish_reason": "length", "message": {"content": None}}]})
+    c, _ = cliente_com([cortada, cortada])
+    with pytest.raises(ErroVLM, match="max_tokens"):
+        chamar(c)
+
+
 def test_desiste_apos_max_tentativas():
     c, _ = cliente_com([httpx.Response(503)] * 3)
     with pytest.raises(ErroVLM):

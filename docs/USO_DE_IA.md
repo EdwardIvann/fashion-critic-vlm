@@ -7,6 +7,7 @@ O enunciado da P4 permite IA no código e exige que a proposta e o README sejam 
 | Estrutura inicial do código (backend, front, testes, scripts) | Sim (Claude, Anthropic) | Revisado e ajustado pelo grupo |
 | `docs/SPEC.md` (rascunho técnico) | Sim, com decisões do grupo | Escolha da proposta e da stack feita pelo grupo |
 | Prompts (`prompts.py`) | Rascunho por IA | _Grupo: descrever ajustes feitos nos testes_ |
+| Correção do raciocínio de modelos "thinking" (`VLM_RACIOCINIO`, `VLM_MAX_TOKENS` em `vlm_client.py`) | Sim (Claude), a partir de erro real com o Nemotron | O modelo gastava os 900 tokens raciocinando e devolvia resposta vazia |
 | Proposta, problema, usuário, justificativas do README | **Não** | Escrito pelo grupo |
 | Slides e apresentação | _Preencher_ | |
 
