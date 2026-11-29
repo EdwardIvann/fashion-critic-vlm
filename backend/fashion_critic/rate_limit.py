@@ -81,9 +81,16 @@ class OrcamentoGlobal:
             return max(0, self.maximo - self._usado)
 
 
-def ip_do_cliente(headers, host_fallback: str | None) -> str:
-    """No Render o IP real vem no X-Forwarded-For (primeiro da lista)."""
-    xff = headers.get("x-forwarded-for")
-    if xff:
-        return xff.split(",")[0].strip()
+def ip_do_cliente(headers, host_fallback: str | None, proxies_confiaveis: int = 1) -> str:
+    """IP real do cliente para o limite por IP.
+
+    Cada proxy ACRESCENTA à direita do X-Forwarded-For o IP de quem o chamou. O cliente pode
+    escrever o que quiser à esquerda (ex.: "X-Forwarded-For: 1.2.3.4" para trocar de "IP" a cada
+    requisição), então só os últimos `proxies_confiaveis` itens são confiáveis. Com 1 proxy
+    (Render), o IP real é o ÚLTIMO da lista, nunca o primeiro.
+    """
+    if proxies_confiaveis > 0:
+        ips = [p.strip() for p in headers.get("x-forwarded-for", "").split(",") if p.strip()]
+        if ips:
+            return ips[-min(proxies_confiaveis, len(ips))]
     return host_fallback or "desconhecido"

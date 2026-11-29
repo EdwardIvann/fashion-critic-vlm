@@ -24,13 +24,22 @@ problemas = settings.validar()
 if problemas:
     log.warning("Configuração incompleta: %s", "; ".join(problemas))
 
-app = FastAPI(title="Fashion Critic VLM", version="0.1.0")
+# Swagger/OpenAPI só em desenvolvimento (EXPOR_DOCS=true): em produção não mapeia a API para curiosos
+app = FastAPI(
+    title="Fashion Critic VLM", version="0.1.0",
+    docs_url="/docs" if settings.expor_docs else None,
+    redoc_url=None,
+    openapi_url="/openapi.json" if settings.expor_docs else None,
+)
 
 if settings.cors_origins:
     app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins,
                        allow_methods=["GET", "POST"], allow_headers=["*"])
 
 limitador = LimitadorIP(settings.limite_por_minuto_ip, settings.limite_por_dia_ip)
+limitador_codigo = LimitadorIP(settings.limite_codigo_errado_minuto, settings.limite_codigo_errado_minuto * 10)
+# Corpo máximo de um POST: imagem + folga do multipart. Recusado ANTES de ler o upload.
+LIMITE_CORPO = int(settings.max_upload_mb * 1024 * 1024) + 64 * 1024
 orcamento = OrcamentoGlobal(settings.orcamento_diario_chamadas)
 cache = CacheLRU(maximo=100)
 cliente = ClienteVLM(orcamento)
@@ -49,8 +58,30 @@ async def _erro_vlm(_: Request, exc: ErroVLM):
     return JSONResponse(status_code=exc.status, content={"detail": str(exc)})
 
 
-def _checar_codigo(codigo: str | None):
+@app.middleware("http")
+async def _limite_corpo(request: Request, call_next):
+    """Evita upload gigante: o servidor nem começa a receber um corpo acima do limite."""
+    if request.method == "POST":
+        tamanho = request.headers.get("content-length", "")
+        if not tamanho.isdigit():
+            return JSONResponse(status_code=411, content={"detail": "Envio sem tamanho declarado."})
+        if int(tamanho) > LIMITE_CORPO:
+            return JSONResponse(status_code=413, content={"detail": f"Imagem maior que {settings.max_upload_mb:g} MB."})
+    return await call_next(request)
+
+
+def _ip(request: Request) -> str:
+    ip = ip_do_cliente(request.headers, request.client.host if request.client else None,
+                       settings.proxies_confiaveis)
+    if settings.debug_ip:
+        log.info("DEBUG_IP xff=%r client=%r -> ip=%s", request.headers.get("x-forwarded-for"),
+                 request.client.host if request.client else None, ip)
+    return ip
+
+
+def _checar_codigo(codigo: str | None, ip: str):
     if settings.access_code and not hmac.compare_digest(codigo or "", settings.access_code):
+        limitador_codigo.registrar(ip)  # cada erro conta; estourou -> 429 (anti força bruta)
         raise HTTPException(401, "Código de acesso inválido.")
 
 
@@ -73,7 +104,8 @@ async def analisar(
     modo: Modo = Form(Modo.acido),
     x_access_code: str | None = Header(default=None),
 ):
-    _checar_codigo(x_access_code)
+    ip = _ip(request)
+    _checar_codigo(x_access_code, ip)
     if problemas:
         raise HTTPException(503, "Servidor sem configuração do modelo. Veja /api/status.")
 
@@ -93,7 +125,7 @@ async def analisar(
         return resp
 
     # Cache não conta no limite; análise nova conta
-    limitador.registrar(ip_do_cliente(request.headers, request.client.host if request.client else None))
+    limitador.registrar(ip)
 
     if semaforo.locked():
         log.info("Fila: aguardando vaga de processamento")

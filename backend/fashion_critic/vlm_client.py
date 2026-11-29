@@ -129,4 +129,8 @@ class ClienteVLM:
                     continue
                 raise ErroVLM(f"Erro do OpenRouter ({r.status_code}).", 502)
 
-        raise ErroVLM(f"Não foi possível obter resposta do modelo: {ultimo_erro}.", 503)
+        # Detalhe técnico só no log; o usuário recebe mensagem amigável (sem nomes de variáveis/config)
+        log.warning("Falha após %s tentativas: %s", settings.max_tentativas, ultimo_erro)
+        if "ocupado" in ultimo_erro or "tempo" in ultimo_erro or "rede" in ultimo_erro:
+            raise ErroVLM("O crítico está ocupado agora. Tente de novo em alguns segundos.", 503)
+        raise ErroVLM("Não consegui analisar esta foto agora. Tente de novo ou use outra imagem.", 503)

@@ -24,3 +24,13 @@ services:
         value: "40"
       - key: APP_URL
         value: https://fashion-critic-vlm.onrender.com
+      # IP real = último item do X-Forwarded-For (o proxy do Render acrescenta no fim)
+      - key: PROXIES_CONFIAVEIS
+        value: "1"
+      # Ligar só no 1º deploy para conferir o X-Forwarded-For nos logs; depois voltar para false
+      - key: DEBUG_IP
+        value: "true"
+      - key: EXPOR_DOCS
+        value: "false"
+      - key: LIMITE_CODIGO_ERRADO_MINUTO
+        value: "5"

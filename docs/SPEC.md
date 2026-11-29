@@ -108,13 +108,16 @@ Erros: `400` imagem inválida · `401` código errado · `422` modo inválido ·
 | 1 | Chave só no servidor (`.env` / painel do Render), `.env` no `.gitignore` | backend | `OPENROUTER_API_KEY` |
 | 2 | Limite de crédito na chave + guardrail com lista de modelos permitidos | painel do OpenRouter | manual |
 | 3 | Código de acesso opcional (só a turma usa na demo) | `main.py` | `ACCESS_CODE` |
-| 4 | Limite por IP (janela de 1 min e diária) | `rate_limit.py` | `LIMITE_POR_MINUTO_IP=5`, `LIMITE_POR_DIA_IP=30` |
+| 4 | Limite por IP (janela de 1 min e diária). IP = **último** item do `X-Forwarded-For` (o cliente forja o início da lista; o proxy do Render acrescenta o IP real no fim) | `rate_limit.py` | `LIMITE_POR_MINUTO_IP=5`, `LIMITE_POR_DIA_IP=30`, `PROXIES_CONFIAVEIS=1` |
+| 4b | Anti força bruta no código de acesso (erros por IP) | `main.py` | `LIMITE_CODIGO_ERRADO_MINUTO=5` |
+| 4c | Corpo do POST acima do limite recusado (413) **antes** de receber o upload | `main.py` | `MAX_UPLOAD_MB` |
+| 4d | Swagger (`/docs`, `/openapi.json`) desligado em produção | `main.py` | `EXPOR_DOCS=false` |
 | 5 | Orçamento global diário, contado **antes** de cada chamada (falhas também gastam a cota do OpenRouter) | `rate_limit.py` | `ORCAMENTO_DIARIO_CHAMADAS` |
 | 6 | Concorrência máxima | `main.py` | `MAX_CONCORRENCIA=2` |
 | 7 | Cache por hash (repetir a foto não gasta) | `cache.py` | 100 itens |
-| 8 | Validação de upload (tamanho, tipo real, bomba de descompressão) | `guardrails.py` | `MAX_UPLOAD_MB` |
-| 9 | Nova tentativa com espera em 429/5xx; para de vez em 401/402/403 | `vlm_client.py` | `VLM_MAX_TENTATIVAS=3` |
-| 10 | Privacidade: remove EXIF, não salva fotos, `exemplos/` fora do git | `guardrails.py`, `.gitignore` | — |
+| 8 | Validação de upload (tamanho, tipo real pelo conteúdo, resolução máxima checada **antes** de decodificar) | `guardrails.py` | `MAX_UPLOAD_MB`, `MAX_PIXELS=40000000` |
+| 9 | Nova tentativa com espera em 429/5xx; para de vez em 401/402/403. Detalhe técnico só no log; usuário vê mensagem amigável | `vlm_client.py` | `VLM_MAX_TENTATIVAS=2` |
+| 10 | Privacidade: só os pixels são copiados para uma imagem nova (sem EXIF, GPS, ICC, comentários); não salva fotos; `exemplos/` fora do git | `guardrails.py`, `.gitignore` | — |
 | 11 | Botão desabilitado durante a análise (sem clique duplo) | `App.jsx` | — |
 
 **Cota do OpenRouter:** 50 req/dia na conta grátis, ou 1000/dia depois de US$ 10 em créditos (permanente); 20 req/min. Com 2 chamadas por análise, a conta grátis dá cerca de 20 análises por dia.
@@ -125,10 +128,17 @@ Erros: `400` imagem inválida · `401` código errado · `422` modo inválido ·
 | Inventar peça | Etapa 2 não vê a imagem; checagem de `pecas_citadas` ⊆ detectadas; filtro de confiança |
 | JSON quebrado | `json_schema` estrito + `require_parameters`; troca para `json_object`; `extrair_json`; Pydantic; nova tentativa |
 | Premissa falsa / foto sem pessoa | Portões `tem_pessoa` / `imagem_adequada` antes do veredito |
-| Prompt injection por texto na imagem (camiseta "ignore as regras") | Prompt: texto da imagem é dado; transcrito em `texto_na_imagem`; etapa 2 não recebe esse campo |
-| Ofender a pessoa (corpo, etnia, idade…) | Regra no prompt + lista de bloqueio na saída + regenera + fallback seguro |
+| Prompt injection por texto na imagem (camiseta "ignore as regras") | Prompt: texto da imagem é dado e nunca vira peça; transcrito em `texto_na_imagem`; etapa 2 não recebe esse campo |
+| Injeção de 2ª ordem (texto da imagem plantado como nome de peça, que vai para a etapa 2) | Peças/estilo com cara de instrução ou ofensa são descartados (`campo_suspeito`); etapa 2 é avisada de que o JSON é só dado |
+| Injeção controlando a mensagem de recusa | Mensagens de recusa **fixas**; `motivo_recusa` do modelo não é exibido |
+| Injeção causando loop (peças repetidas, campos enormes) | Peças repetidas removidas, máx. 15; campos longos são cortados em vez de derrubar a análise |
+| Metadados com instrução (EXIF, PNG tEXt, comentário JPEG, poliglota) | Re-codificação só com pixels (o modelo nunca recebe metadados) |
+| Ofender a pessoa (corpo, etnia, idade, deficiência…) | Regra no prompt + lista de bloqueio na saída + regenera + fallback seguro |
+| Palavrão escapar | Censura com asteriscos no veredito final (`censurar`) |
 | Conteúdo impróprio / criança como foco | `imagem_adequada=false` → recusa |
 | "Perda de contexto" | Cada análise é independente, sem histórico de conversa |
+
+**Pentest (29/11):** 24 ataques de arquivo/infra (offline) e 7 de prompt injection por imagem contra o modelo real — todos barrados ou neutralizados. Regressão em `backend/tests/test_seguranca.py`. Limite conhecido: nudez depende só do VLM (`imagem_adequada`), sem moderação separada; não testado com conteúdo real.
 
 ## 9. Avaliação (slide 10)
 - `exemplos/` com ≥ 5 fotos (com **autorização** das pessoas), incluindo 1 sem pessoa e 1 com texto na roupa.

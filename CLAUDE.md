@@ -19,7 +19,7 @@ Spec completa: `docs/SPEC.md`. Leia antes de mudar a arquitetura.
 pip install -r requirements.txt
 uvicorn app:app --reload                 # API em :8000
 cd frontend && npm install && npm run dev  # front em :5173 (proxy /api -> :8000)
-pytest backend/tests                     # 32 testes, sem rede (VLM_MOCK forçado)
+pytest backend/tests                     # 52 testes, sem rede (VLM_MOCK forçado)
 python scripts/listar_modelos.py         # modelos com imagem + structured_outputs
 python scripts/avaliar.py --repeticoes 3 # avaliação com fotos reais (gasta cota)
 ```

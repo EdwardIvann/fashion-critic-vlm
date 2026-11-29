@@ -53,11 +53,21 @@ class Settings:
     # Teto global de chamadas ao OpenRouter por dia (UTC). Deixe abaixo da cota da conta.
     orcamento_diario_chamadas: int = field(default_factory=lambda: _int("ORCAMENTO_DIARIO_CHAMADAS", 40))
     max_concorrencia: int = field(default_factory=lambda: _int("MAX_CONCORRENCIA", 2))
+    # Tentativas erradas de ACCESS_CODE por IP (anti força bruta)
+    limite_codigo_errado_minuto: int = field(default_factory=lambda: _int("LIMITE_CODIGO_ERRADO_MINUTO", 5))
+    # Nº de proxies na frente do app que ACRESCENTAM IP ao X-Forwarded-For (Render = 1; local sem proxy = 0)
+    proxies_confiaveis: int = field(default_factory=lambda: _int("PROXIES_CONFIAVEIS", 1))
+    # Loga o X-Forwarded-For bruto (só para calibrar PROXIES_CONFIAVEIS no deploy; depois desligar)
+    debug_ip: bool = field(default_factory=lambda: _bool("DEBUG_IP", False))
+    # Swagger (/docs) só em desenvolvimento
+    expor_docs: bool = field(default_factory=lambda: _bool("EXPOR_DOCS", False))
 
     # Imagem
     max_upload_mb: float = field(default_factory=lambda: _float("MAX_UPLOAD_MB", 5))
     max_lado_px: int = field(default_factory=lambda: _int("MAX_LADO_PX", 1024))
     min_lado_px: int = field(default_factory=lambda: _int("MIN_LADO_PX", 128))
+    # Resolução máxima aceita (anti bomba de descompressão). 40 MP cobre fotos de celular comuns.
+    max_pixels: int = field(default_factory=lambda: _int("MAX_PIXELS", 40_000_000))
 
     # Guardrails
     confianca_minima: float = field(default_factory=lambda: _float("CONFIANCA_MINIMA", 0.6))

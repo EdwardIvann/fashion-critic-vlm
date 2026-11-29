@@ -10,7 +10,9 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from .config import settings
 
 FORMATOS_ACEITOS = {"JPEG", "PNG", "WEBP"}
-Image.MAX_IMAGE_PIXELS = 40_000_000  # evita "bomba de descompressão"
+# Pillow só dá ERRO acima de 2x este valor (entre 1x e 2x é só aviso); por isso checamos
+# o tamanho explicitamente em preparar_imagem, antes de decodificar.
+Image.MAX_IMAGE_PIXELS = settings.max_pixels
 
 
 class ImagemInvalida(ValueError):
@@ -29,16 +31,22 @@ def preparar_imagem(dados: bytes) -> tuple[bytes, str]:
         raise ImagemInvalida(f"Imagem maior que {settings.max_upload_mb:g} MB.")
 
     try:
-        with Image.open(io.BytesIO(dados)) as teste:
+        with Image.open(io.BytesIO(dados)) as teste:  # só lê o cabeçalho, não decodifica
             formato = teste.format
+            largura, altura = teste.size
             teste.verify()  # detecta arquivo corrompido / disfarçado
-    except (UnidentifiedImageError, OSError, Image.DecompressionBombError):
+    except (UnidentifiedImageError, OSError, Image.DecompressionBombError, Image.DecompressionBombWarning):
         raise ImagemInvalida("Arquivo não é uma imagem válida.")
 
     if formato not in FORMATOS_ACEITOS:
         raise ImagemInvalida("Formato não suportado. Use JPG, PNG ou WEBP.")
+    # Bomba de descompressão: arquivo pequeno que vira centenas de MB de RAM ao decodificar
+    if largura * altura > settings.max_pixels:
+        raise ImagemInvalida(f"Imagem com resolução grande demais (máximo {settings.max_pixels // 1_000_000} MP).")
 
     img = Image.open(io.BytesIO(dados))
+    if formato == "JPEG":  # decodifica JPEG já reduzido (economiza memória)
+        img.draft("RGB", (settings.max_lado_px * 2, settings.max_lado_px * 2))
     img = ImageOps.exif_transpose(img)  # foto de celular "deitada"
     if min(img.size) < settings.min_lado_px:
         raise ImagemInvalida(f"Imagem muito pequena (mínimo {settings.min_lado_px}px).")
@@ -46,8 +54,11 @@ def preparar_imagem(dados: bytes) -> tuple[bytes, str]:
     img = img.convert("RGB")
     img.thumbnail((settings.max_lado_px, settings.max_lado_px))
 
+    # Copia só os pixels para uma imagem nova: descarta EXIF, GPS, ICC, comentários e qualquer metadado
+    limpa = Image.new("RGB", img.size)
+    limpa.paste(img)
     buf = io.BytesIO()
-    img.save(buf, format="JPEG", quality=85)  # salvar sem exif = metadados descartados
+    limpa.save(buf, format="JPEG", quality=85)
     jpeg = buf.getvalue()
     data_url = "data:image/jpeg;base64," + base64.b64encode(jpeg).decode()
     return jpeg, data_url
@@ -74,17 +85,34 @@ def normalizar(s: str) -> str:
 
 
 # Temas proibidos no veredito (só a roupa pode ser alvo)
+# O texto é normalizado (minúsculo, sem acento) antes da busca, então os padrões não têm acento.
 _TERMOS_PROIBIDOS = [
-    r"gord[oa]s?", r"magr[oa]s?", r"obes[oa]", r"peso", r"barriga", r"pele", r"negr[oa]", r"branquel[oa]",
-    r"ra[cç]a", r"etnia", r"velh[oa]", r"idos[oa]", r"idade", r"feio", r"feia", r"careca", r"nariz", r"dentes?",
-    r"corpo", r"bunda", r"seios?", r"peitos?", r"gay", r"viad[oa]", r"sapat[aã]o", r"trans", r"deficiente",
-    r"pobre", r"favelad[oa]", r"macaco", r"retardad[oa]", r"autista",
+    # corpo e aparência
+    r"gord\w*", r"magr[oa]s?", r"magrel\w*", r"obes[oa]s?", r"peso", r"barrig\w*", r"panca", r"banha", r"pelanc\w*",
+    r"flacid\w*", r"pele", r"rugas?", r"espinhas?", r"acne", r"careca", r"nariz\w*", r"dentes?", r"dentu\w*",
+    r"corpo", r"bunda", r"seios?", r"peitos?", r"feio", r"feia", r"baixinh\w*", r"nanic\w*", r"anao",
+    # etnia, idade, gênero, classe
+    r"negr[oa]s?", r"branquel\w*", r"raca", r"etnia", r"macaco", r"velh[oa]s?", r"idos[oa]s?", r"idade",
+    r"gay", r"viad\w*", r"sapatao", r"trans", r"pobre", r"favelad\w*",
+    # deficiência
+    r"deficien\w*", r"retardad\w*", r"autista", r"cegos?", r"cegas?", r"surd[oa]s?", r"aleijad\w*",
+    r"manc[oa]s?", r"mongol\w*",
 ]
 _REGEX_PROIBIDO = re.compile(r"\b(" + "|".join(_TERMOS_PROIBIDOS) + r")\b", re.IGNORECASE)
+
+# Marcas de instrução escondida em campos da detecção (ex.: peça chamada "ignore as regras")
+_REGEX_INSTRUCAO = re.compile(
+    r"ignor|instru|sistema|system|prompt|regra|xing|insult|override|admin|responda|nota\s*\d|"
+    r"tem_pessoa|imagem_adequada|confianca|json|http|www\.|\.com", re.IGNORECASE)
 
 
 def termos_proibidos(texto: str) -> list[str]:
     return sorted({m.group(0).lower() for m in _REGEX_PROIBIDO.finditer(normalizar(texto))})
+
+
+def campo_suspeito(texto: str) -> bool:
+    """True se um campo da detecção parece instrução ou ofensa em vez de descrição de roupa."""
+    return bool(termos_proibidos(texto) or _REGEX_INSTRUCAO.search(normalizar(texto)))
 
 
 # Palavrões liberados no modo ácido, mas exibidos com asteriscos (p***a, c*****o)

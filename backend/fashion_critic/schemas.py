@@ -19,12 +19,25 @@ class Categoria(str, Enum):
 
 
 # ---------- Etapa 1: detecção (saída do VLM) ----------
+def _cortar(limite: int):
+    """Corta texto longo em vez de rejeitar: um campo inflado por injeção não derruba a análise."""
+    def validar(v):
+        return " ".join(str(v or "").split())[:limite]
+    return validar
+
+
+MAX_PECAS = 15
+
+
 class Peca(BaseModel):
     item: str = Field(min_length=1, max_length=60)
     categoria: Categoria = Categoria.outro
     cor: str = Field(default="", max_length=40)
     padrao: str = Field(default="", max_length=40)
     confianca: float = 0.0
+
+    _item = field_validator("item", mode="before")(_cortar(60))
+    _cor = field_validator("cor", "padrao", mode="before")(_cortar(40))
 
     @field_validator("confianca")
     @classmethod
@@ -42,9 +55,28 @@ class Deteccao(BaseModel):
     tem_pessoa: bool
     imagem_adequada: bool
     motivo_recusa: str = ""
-    pecas: list[Peca] = Field(default_factory=list, max_length=15)
+    pecas: list[Peca] = Field(default_factory=list, max_length=MAX_PECAS)
     estilo_geral: str = Field(default="", max_length=60)
     texto_na_imagem: str = Field(default="", max_length=200)
+
+    _motivo = field_validator("motivo_recusa", mode="before")(_cortar(200))
+    _estilo = field_validator("estilo_geral", mode="before")(_cortar(60))
+    _texto = field_validator("texto_na_imagem", mode="before")(_cortar(200))
+
+    @field_validator("pecas", mode="before")
+    @classmethod
+    def _sem_repetidas(cls, v):
+        """Injeção pode fazer o modelo repetir peças em loop: mantém 1 de cada (a de maior confiança)."""
+        if not isinstance(v, list):
+            return v
+        unicas: dict[str, dict] = {}
+        for p in v:
+            if not isinstance(p, dict):
+                continue
+            chave = " ".join(str(p.get("item", "")).lower().split())
+            if chave and (chave not in unicas or p.get("confianca", 0) > unicas[chave].get("confianca", 0)):
+                unicas[chave] = p
+        return list(unicas.values())[:MAX_PECAS]
 
 
 # ---------- Etapa 2: veredito (saída do LLM) ----------

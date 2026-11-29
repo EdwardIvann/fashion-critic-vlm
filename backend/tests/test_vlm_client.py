@@ -84,11 +84,13 @@ def test_parametro_de_raciocinio(monkeypatch, valor, esperado):
     assert recebidos[0].get("reasoning") == esperado
 
 
-def test_resposta_cortada_por_max_tokens_explica_o_erro():
+def test_resposta_cortada_loga_detalhe_e_usuario_ve_mensagem_amigavel(caplog):
     cortada = httpx.Response(200, json={"choices": [{"finish_reason": "length", "message": {"content": None}}]})
     c, _ = cliente_com([cortada, cortada])
-    with pytest.raises(ErroVLM, match="max_tokens"):
+    with pytest.raises(ErroVLM) as erro:
         chamar(c)
+    assert "max_tokens" in caplog.text  # detalhe técnico fica no log
+    assert "VLM_" not in str(erro.value) and "max_tokens" not in str(erro.value)
 
 
 def test_desiste_apos_max_tentativas():
