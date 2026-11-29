@@ -25,8 +25,15 @@ services:
         value: "false"
       - key: JSON_MODE
         value: schema
+      # Modelo pago (~US$ 0,0005/análise): 150 chamadas ≈ 75 análises/dia ≈ US$ 0,04/dia.
+      # O teto real em dinheiro é o limite de crédito da chave no OpenRouter.
       - key: ORCAMENTO_DIARIO_CHAMADAS
-        value: "40"
+        value: "150"
+      # Sala de aula: todos no mesmo Wi-Fi aparecem como 1 IP só
+      - key: LIMITE_POR_MINUTO_IP
+        value: "30"
+      - key: LIMITE_POR_DIA_IP
+        value: "100"
       - key: APP_URL
         value: https://fashion-critic-vlm.onrender.com
       # Cadeia no Render: cliente -> Cloudflare -> Render -> balanceador interno. Cada um acrescenta
