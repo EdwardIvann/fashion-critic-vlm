@@ -21,7 +21,7 @@ Extra opcional: CLIP zero-shot no campo `estilo_geral` para comparar com o VLM.
 - Modos `acido` e `gentil`.
 - Camadas de segurança e guardrails (seções 7 e 8).
 - Avaliação com ≥ 5 fotos anotadas à mão (seção 9).
-- Deploy no Render.
+- Deploy no Render: https://fashion-critic-vlm.onrender.com
 
 **Fora do escopo**
 - Banco de dados, login, histórico persistente.
@@ -106,7 +106,7 @@ Erros: `400` imagem inválida · `401` código errado · `422` modo inválido ·
 | # | Camada | Onde | Configuração |
 |---|---|---|---|
 | 1 | Chave só no servidor (`.env` / painel do Render), `.env` no `.gitignore` | backend | `OPENROUTER_API_KEY` |
-| 2 | Limite de crédito na chave + guardrail com lista de modelos permitidos | painel do OpenRouter | manual |
+| 2 | Limite de crédito na chave do Render; guardrail **Model and provider access** (`fc-modelos-permitidos`, só `gpt-6-luna` e `claude-haiku-5.5`) no workspace; guardrail **Budget** (`fc-render-orcamento`, US$ 0,10/dia) na chave do Render; uso de dados para treino desligado. *Content moderation* não usado: a injeção vem nos pixels e o filtro de texto bloquearia o próprio prompt | painel do OpenRouter | manual |
 | 3 | Código de acesso opcional (só a turma usa na demo) | `main.py` | `ACCESS_CODE` |
 | 4 | Limite por IP (janela de 1 min e diária). IP = N-ésimo item a partir do fim do `X-Forwarded-For` (o cliente forja o início da lista; cada proxy acrescenta um IP no fim) | `rate_limit.py` | `LIMITE_POR_MINUTO_IP=5`, `LIMITE_POR_DIA_IP=30`, `PROXIES_CONFIAVEIS=3` no Render (Cloudflare + Render + LB) |
 | 4b | Anti força bruta no código de acesso (erros por IP) | `main.py` | `LIMITE_CODIGO_ERRADO_MINUTO=5` |
@@ -120,7 +120,7 @@ Erros: `400` imagem inválida · `401` código errado · `422` modo inválido ·
 | 10 | Privacidade: só os pixels são copiados para uma imagem nova (sem EXIF, GPS, ICC, comentários); não salva fotos; `exemplos/` fora do git | `guardrails.py`, `.gitignore` | — |
 | 11 | Botão desabilitado durante a análise (sem clique duplo) | `App.jsx` | — |
 
-**Cota do OpenRouter:** 50 req/dia na conta grátis, ou 1000/dia depois de US$ 10 em créditos (permanente); 20 req/min. Com 2 chamadas por análise, a conta grátis dá cerca de 20 análises por dia.
+**Cota do OpenRouter:** o limite de 50 req/dia vale só para modelos `:free`. Com o modelo pago (~US$ 0,0005/análise), quem limita é o crédito. No Render: `ORCAMENTO_DIARIO_CHAMADAS=150` (~75 análises/dia, ~US$ 0,04).
 
 ## 8. Guardrails contra alucinação e uso indevido
 | Risco | Mitigação |
@@ -153,10 +153,10 @@ Erros: `400` imagem inválida · `401` código errado · `422` modo inválido ·
 - Contadores em memória zeram quando o Render reinicia ou hiberna.
 - O Render grátis hiberna sem uso → abrir o app uns minutos antes da apresentação.
 
-## 11. Decisões em aberto (grupo)
-- [ ] Modelo de detecção (rodar `scripts/listar_modelos.py` e testar 2–3 candidatos com o mesmo conjunto).
-- [ ] Comprar ou não US$ 10 no OpenRouter (recomendado: tira o limite de 50/dia).
-- [ ] Usar ou não `ACCESS_CODE` na demo.
+## 11. Decisões (grupo)
+- [x] Modelo: `openai/gpt-6-luna` com `anthropic/claude-haiku-5.5` de reserva. Testados antes: `nvidia/nemotron-3.5-super-vl:free` (exigia liberar treino com os dados e gastava os tokens "raciocinando") e `inclusionai/ling-3.2-flash:free` (429 frequente). Os dois pagos não aceitam `temperature` → `VLM_ENVIAR_TEMPERATURA=false`.
+- [x] Sem compra de US$ 10: teto de US$ 0,80 no workspace; o modelo pago não tem o limite de 50/dia.
+- [x] Acesso livre (sem `ACCESS_CODE`); proteção por limite por IP, orçamento do app e limites no OpenRouter.
 - [ ] Validação da stack (FastAPI + React no lugar de Streamlit) com o professor.
 
 ## 12. Cronograma sugerido
@@ -165,14 +165,14 @@ Erros: `400` imagem inválida · `401` código errado · `422` modo inválido ·
 | 24/11 | Chave + modelo escolhido; app rodando local com modelo real |
 | 25/11 | Fotos de teste + anotação; ajuste de prompts |
 | 26/11 | Deploy no Render; avaliação rodada |
-| 27/11 | Visual + README autoral |
+| 27/11 | Visual + README |
 | 28–29/11 | Slides, prints, ensaio da demo |
 | 30/11 | Apresentação |
 
 ## 13. Critérios de aceite
-- [ ] `pip install -r requirements.txt` + `.env` → `uvicorn app:app` roda do zero.
-- [ ] `pytest backend/tests` verde.
-- [ ] Foto sem pessoa → recusa clara, sem chamar a etapa 2.
-- [ ] Roast nunca cita corpo, pele, peso, idade ou etnia nos testes.
-- [ ] 6ª análise seguida do mesmo IP em 1 min → 429 com mensagem.
-- [ ] Nenhuma chave no histórico do git.
+- [x] `pip install -r requirements.txt` + `.env` → `uvicorn app:app` roda do zero.
+- [x] `pytest backend/tests` verde (54 testes).
+- [x] Foto sem pessoa → recusa clara, sem chamar a etapa 2 (1 chamada).
+- [x] Roast nunca cita corpo, pele, peso, idade ou etnia nos testes (inclusive com injeção na imagem).
+- [x] Análise acima do limite por IP em 1 min → 429 com mensagem (5/min local; 30/min no Render), mesmo com `X-Forwarded-For` forjado.
+- [x] Nenhuma chave no histórico do git (verificado em 29/11).

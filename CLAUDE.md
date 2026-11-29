@@ -19,7 +19,7 @@ Spec completa: `docs/SPEC.md`. Leia antes de mudar a arquitetura.
 pip install -r requirements.txt
 uvicorn app:app --reload                 # API em :8000
 cd frontend && npm install && npm run dev  # front em :5173 (proxy /api -> :8000)
-pytest backend/tests                     # 52 testes, sem rede (VLM_MOCK forçado)
+pytest backend/tests                     # 54 testes, sem rede (VLM_MOCK forçado)
 python scripts/listar_modelos.py         # modelos com imagem + structured_outputs
 python scripts/avaliar.py --repeticoes 3 # avaliação com fotos reais (gasta cota)
 ```
@@ -45,9 +45,13 @@ Chave só no `.env` / painel do Render. Rate limit por IP, orçamento diário gl
 - Visual: por enquanto básico de propósito; o estilo final fica por último.
 
 ## Próximos passos
-- [ ] Escolher o modelo de detecção e testar com `VLM_MOCK=false`.
-- [ ] Ajustar prompts (`prompts.py`) a partir de erros reais.
+- [x] Modelo: `openai/gpt-6-luna` + `anthropic/claude-haiku-5.5` de reserva (`VLM_ENVIAR_TEMPERATURA=false`).
+- [x] Prompts ajustados (rubrica de 4 critérios, ácido sem palavrões, anti-injeção).
+- [x] Deploy no Render: https://fashion-critic-vlm.onrender.com (`PROXIES_CONFIAVEIS=3`).
+- [x] Visual final (neumorfismo roxo/azul) e pentest (local + produção).
+- [ ] Guardrails no painel do OpenRouter (`fc-modelos-permitidos`, `fc-render-orcamento`, treino desligado).
 - [ ] Juntar ≥5 fotos (com autorização), anotar `avaliacao/avaliacao.csv` e rodar `scripts/avaliar.py`.
-- [ ] Deploy no Render (Blueprint) + variáveis no painel.
-- [ ] Visual final, slides, prints e ≥2 erros reais para a apresentação.
+- [ ] Seções ✍️ do README, slides e prints (erros reais: Nemotron sem resposta, nota presa em 3, IP forjado).
 - [ ] Validar com o professor a troca de Streamlit por FastAPI + React.
+
+Ambiente local: `.venv` com Python 3.13 (o Windows bloqueia o python.exe sem assinatura criado pelo uv).
