@@ -13,7 +13,12 @@ services:
       - key: OPENROUTER_API_KEY
         sync: false        # preencher no painel do Render
       - key: MODELO_DETECCAO
-        sync: false
+        sync: false        # openai/gpt-6-luna
+      - key: MODELOS_FALLBACK
+        sync: false        # anthropic/claude-haiku-5.5
+      # gpt-6-luna e claude-haiku-5.5 não aceitam temperature (com require_parameters dá 404)
+      - key: VLM_ENVIAR_TEMPERATURA
+        value: "false"
       - key: ACCESS_CODE
         sync: false
       - key: VLM_MOCK

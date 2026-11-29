@@ -84,6 +84,14 @@ def test_parametro_de_raciocinio(monkeypatch, valor, esperado):
     assert recebidos[0].get("reasoning") == esperado
 
 
+@pytest.mark.parametrize("enviar", [True, False])
+def test_temperature_so_vai_quando_o_modelo_aceita(monkeypatch, enviar):
+    monkeypatch.setattr(settings, "enviar_temperatura", enviar)
+    c, recebidos = cliente_com([resposta_ok({"a": 1})])
+    chamar(c)
+    assert ("temperature" in recebidos[0]) is enviar
+
+
 def test_resposta_cortada_loga_detalhe_e_usuario_ve_mensagem_amigavel(caplog):
     cortada = httpx.Response(200, json={"choices": [{"finish_reason": "length", "message": {"content": None}}]})
     c, _ = cliente_com([cortada, cortada])

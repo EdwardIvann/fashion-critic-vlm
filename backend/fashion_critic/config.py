@@ -38,6 +38,9 @@ class Settings:
     espera_max_s: float = field(default_factory=lambda: _float("VLM_ESPERA_MAX_S", 8))
     max_tentativas: int = field(default_factory=lambda: _int("VLM_MAX_TENTATIVAS", 2))
     max_tokens: int = field(default_factory=lambda: _int("VLM_MAX_TOKENS", 900))
+    # Alguns modelos (ex.: openai/gpt-6-luna, anthropic/claude-haiku-5.5) NÃO aceitam temperature; com
+    # require_parameters, enviar o parâmetro faz o OpenRouter recusar a chamada (404). false = não envia.
+    enviar_temperatura: bool = field(default_factory=lambda: _bool("VLM_ENVIAR_TEMPERATURA", True))
     # Raciocínio de modelos "thinking": off = desliga (rápido e não estoura max_tokens);
     # low/medium/high = esforço; vazio = não envia o parâmetro
     raciocinio: str = field(default_factory=lambda: os.getenv("VLM_RACIOCINIO", "off").strip().lower())

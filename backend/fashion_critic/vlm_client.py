@@ -45,9 +45,10 @@ class ClienteVLM:
         corpo = {
             "model": modelo,
             "messages": mensagens,
-            "temperature": temperatura,
             "max_tokens": settings.max_tokens,
         }
+        if settings.enviar_temperatura:
+            corpo["temperature"] = temperatura
         # Modelos que "raciocinam" podem gastar todo o max_tokens pensando e devolver content vazio
         if settings.raciocinio == "off":
             corpo["reasoning"] = {"enabled": False}
