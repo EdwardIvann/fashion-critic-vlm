@@ -29,12 +29,13 @@ services:
         value: "40"
       - key: APP_URL
         value: https://fashion-critic-vlm.onrender.com
-      # IP real = último item do X-Forwarded-For (o proxy do Render acrescenta no fim)
+      # Cadeia no Render: cliente -> Cloudflare -> Render -> balanceador interno. Cada um acrescenta
+      # um IP à direita do X-Forwarded-For, então o IP real é o 3º a partir do fim (calibrado com DEBUG_IP)
       - key: PROXIES_CONFIAVEIS
-        value: "1"
-      # Ligar só no 1º deploy para conferir o X-Forwarded-For nos logs; depois voltar para false
+        value: "3"
+      # true só para conferir o X-Forwarded-For nos logs (ex.: se a infraestrutura do Render mudar)
       - key: DEBUG_IP
-        value: "true"
+        value: "false"
       - key: EXPOR_DOCS
         value: "false"
       - key: LIMITE_CODIGO_ERRADO_MINUTO

@@ -108,7 +108,7 @@ Erros: `400` imagem inválida · `401` código errado · `422` modo inválido ·
 | 1 | Chave só no servidor (`.env` / painel do Render), `.env` no `.gitignore` | backend | `OPENROUTER_API_KEY` |
 | 2 | Limite de crédito na chave + guardrail com lista de modelos permitidos | painel do OpenRouter | manual |
 | 3 | Código de acesso opcional (só a turma usa na demo) | `main.py` | `ACCESS_CODE` |
-| 4 | Limite por IP (janela de 1 min e diária). IP = **último** item do `X-Forwarded-For` (o cliente forja o início da lista; o proxy do Render acrescenta o IP real no fim) | `rate_limit.py` | `LIMITE_POR_MINUTO_IP=5`, `LIMITE_POR_DIA_IP=30`, `PROXIES_CONFIAVEIS=1` |
+| 4 | Limite por IP (janela de 1 min e diária). IP = N-ésimo item a partir do fim do `X-Forwarded-For` (o cliente forja o início da lista; cada proxy acrescenta um IP no fim) | `rate_limit.py` | `LIMITE_POR_MINUTO_IP=5`, `LIMITE_POR_DIA_IP=30`, `PROXIES_CONFIAVEIS=3` no Render (Cloudflare + Render + LB) |
 | 4b | Anti força bruta no código de acesso (erros por IP) | `main.py` | `LIMITE_CODIGO_ERRADO_MINUTO=5` |
 | 4c | Corpo do POST acima do limite recusado (413) **antes** de receber o upload | `main.py` | `MAX_UPLOAD_MB` |
 | 4d | Swagger (`/docs`, `/openapi.json`) desligado em produção | `main.py` | `EXPOR_DOCS=false` |
