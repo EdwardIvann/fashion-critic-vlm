@@ -1,3 +1,6 @@
 arquivo,tem_pessoa,pecas_esperadas,observacao
-exemplo_01.jpg,sim,camiseta;calça jeans;tênis,foto de corpo inteiro com boa luz
-exemplo_02.jpg,nao,,foto sem pessoa (teste de recusa)
+teste1.webp,sim,camisa;calça;cinto;óculos;relógio,camisa estampada marrom + calça xadrez (anos 70)
+teste2.webp,sim,top;calça;óculos;bolsa;pulseira,de costas; top de biquíni e calça estampada laranja/preta
+teste3.jpg,nao,,duas camisetas no cabide (teste de recusa)
+Teste4.jpg,sim,vestido;colar,desfile; vestido longo azul estampado + gargantilha
+Teste5.webp,sim,vestido;óculos;meia-calça;sapato,desfile; vestido preto assimétrico; pessoas ao fundo

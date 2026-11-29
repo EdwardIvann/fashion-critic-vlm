@@ -32,7 +32,7 @@ O YOLO localizaria "pessoa" com precisão, mas não diria que a camisa é listra
 - **API:** [OpenRouter](https://openrouter.ai) (compatível com OpenAI), saída em `json_schema` estrito.
 - **Modelo:** `openai/gpt-6-luna` (`MODELO_DETECCAO`), com `anthropic/claude-haiku-5.5` de reserva (`MODELOS_FALLBACK`). Custo medido: ~US$ 0,0005 por análise.
 - **Pipeline em 2 etapas:** o VLM só descreve as roupas → o LLM escreve o veredito a partir do JSON, sem ver a imagem (reduz alucinação).
-- **Nota por rubrica:** o modelo dá 4 critérios de 0 a 10 (harmonia de cores, combinação de padrões, coerência de estilo, acabamento) e o backend calcula a média. O modo (`acido` ou `gentil`) muda só o tom do texto, não a nota.
+- **Nota por rubrica:** o modelo dá 4 critérios de 0 a 10 (harmonia de cores, combinação de padrões, coerência de estilo, acabamento) e o backend calcula a média. A rubrica e o cálculo são os mesmos nos dois modos, mas os critérios são preenchidos pela mesma chamada que escreve o texto, com a persona do modo; por isso o `gentil` tende a dar 1 ou 2 pontos a mais (a mesma foto: 4 a 6 no ácido e 6 no gentil; antes da rubrica, 3 e 8).
 
 ## Segurança e guardrails
 Resumo; detalhes em [docs/SPEC.md §7–8](docs/SPEC.md).
@@ -134,7 +134,19 @@ docs/SPEC.md           # especificação técnica
 | Arquivos maliciosos e infraestrutura | 24 de 24 barrados; limite por IP resistiu a IP forjado (35 requisições simultâneas → 5 bloqueadas) |
 | Testes automatizados | 54, sem rede |
 
-A avaliação com fotos anotadas à mão usa `scripts/avaliar.py`. As métricas são acerto de "tem pessoa", recall e precisão das peças e estabilidade entre repetições (Jaccard).
+### Avaliação da detecção
+5 imagens públicas de teste (uma cena de TV, uma foto de evento, dois desfiles e camisetas no cabide), anotadas à mão em `avaliacao/avaliacao.csv` e rodadas 3 vezes cada com `scripts/avaliar.py` e o `openai/gpt-6-luna`. As imagens ficam fora do repositório.
+
+| Métrica | Resultado |
+|---|---|
+| Acerto de "tem pessoa" | 100% (5 de 5, incluindo a recusa das camisetas no cabide) |
+| Recall das peças | 91% |
+| Precisão das peças | 68% bruta; nenhuma peça inventada na revisão manual |
+| Estabilidade entre repetições (Jaccard) | 0,19 |
+
+- **Recall:** o único erro real foi um par de óculos de sol no alto da cabeça que o modelo não detectou.
+- **Precisão:** a métrica bruta penaliza diferenças de nome e de anotação. O modelo encontrou brincos que a anotação tinha deixado passar, chamou de "bota de cano alto" o que foi anotado como "sapato" e, na foto sem pessoa, descreveu as camisetas (o app recusa a foto mesmo assim, porque `tem_pessoa` veio falso).
+- **Estabilidade:** é o ponto fraco. A mesma peça ganha nomes diferentes a cada execução, e o `gpt-6-luna` não aceita `temperature` 0 para fixar a saída.
 
 ### Erros reais e o que foi feito
 1. **Resposta vazia do modelo.** O `nemotron-3.5-super-vl` gastava os 900 tokens "raciocinando" e não escrevia o JSON. Correção: `VLM_RACIOCINIO=off`, com o mesmo resultado 3x mais rápido.
