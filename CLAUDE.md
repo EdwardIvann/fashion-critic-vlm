@@ -50,8 +50,9 @@ Chave só no `.env` / painel do Render. Rate limit por IP, orçamento diário gl
 - [x] Deploy no Render: https://fashion-critic-vlm.onrender.com (`PROXIES_CONFIAVEIS=3`).
 - [x] Visual final (neumorfismo roxo/azul) e pentest (local + produção).
 - [ ] Guardrails no painel do OpenRouter (`fc-modelos-permitidos`, `fc-render-orcamento`, treino desligado).
-- [ ] Juntar ≥5 fotos (com autorização), anotar `avaliacao/avaliacao.csv` e rodar `scripts/avaliar.py`.
-- [ ] Seções ✍️ do README, slides e prints (erros reais: Nemotron sem resposta, nota presa em 3, IP forjado).
-- [ ] Validar com o professor a troca de Streamlit por FastAPI + React.
+- [x] Avaliação com 5 imagens anotadas (`avaliacao/avaliacao.csv`, resultados no README).
+- [x] Seções ✍️ do README, slides (`docs/slides_P4_fashion_critic_vlm.pdf`) e prints (`docs/prints/`).
+- [x] Troca de Streamlit por FastAPI + React validada com o professor.
+- [ ] `docs/USO_DE_IA.md`: validação final do grupo.
 
 Ambiente local: `.venv` com Python 3.13 (o Windows bloqueia o python.exe sem assinatura criado pelo uv).
