@@ -155,6 +155,7 @@ h1 {
   background: none; border: none; padding: 4px 0; cursor: pointer; color: var(--roxo);
 }
 .btn-texto:hover { color: var(--azul); }
+.acoes-foto { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 
 .rodape-cartao { text-align: center; }
 

@@ -44,7 +44,10 @@ export default function App() {
   // no mesmo instante passariam pela checagem de `carregando`. O ref bloqueia na hora.
   const trava = useRef(false);
   const inputRef = useRef(null);
+  const cameraRef = useRef(null);
   const resultadoRef = useRef(null);
+  // Tela de toque (celular/tablet): mostra o botão de câmera
+  const [toque] = useState(() => window.matchMedia?.("(pointer: coarse)").matches ?? false);
 
   function atualizarStatus() {
     buscarStatus()
@@ -207,8 +210,18 @@ export default function App() {
               </div>
             )}
           </div>
+          {/* Galeria: sem `capture`, o celular abre o seletor de fotos (e oferece a câmera). */}
           <input
             ref={inputRef}
+            type="file"
+            hidden
+            accept={TIPOS.join(",")}
+            disabled={carregando}
+            onChange={escolher}
+          />
+          {/* Câmera: `capture` abre direto a câmera traseira (no desktop é ignorado). */}
+          <input
+            ref={cameraRef}
             type="file"
             hidden
             accept={TIPOS.join(",")}
@@ -216,10 +229,17 @@ export default function App() {
             disabled={carregando}
             onChange={escolher}
           />
-          {preview && !carregando && (
-            <button className="btn-texto" onClick={() => inputRef.current?.click()}>
-              Trocar foto
-            </button>
+          {!carregando && (
+            <div className="acoes-foto">
+              <button className="btn-texto" onClick={() => inputRef.current?.click()}>
+                {preview ? "Trocar foto" : "Escolher da galeria"}
+              </button>
+              {toque && (
+                <button className="btn-texto" onClick={() => cameraRef.current?.click()}>
+                  Tirar foto
+                </button>
+              )}
+            </div>
           )}
 
           <div className="modos" role="radiogroup" aria-label="Modo do crítico">
